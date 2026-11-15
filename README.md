@@ -136,9 +136,8 @@ python run_manuscript_results.py
 | `fit_extension_mixed_effects.m` | Extension LMEs (geometry, peripherality, dispersion) |
 | `run_secondary_analyses.py` | Subject-delta coupling and paired summaries |
 | `summarize_results.py` | Subject-condition means and summary tables |
-| `run_manuscript_results.py` | Optional: regenerates manuscript result tables 2.1?2.6 |
+| `run_manuscript_results.py` | Optional: regenerates manuscript result tables 2.1-2.6 |
 | `analysis_config.py` | Shared Python defaults |
-| `audit_release_tree.py` | Pre-commit source-only check |
 
 **Bundled assets:**
 - `assets/gordon333MNI.nii.gz`
