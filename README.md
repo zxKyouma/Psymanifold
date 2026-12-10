@@ -43,13 +43,15 @@ pip install -r requirements.txt
 
 The steps below reproduce the multiscale fMRI analyses reported in Results 2.1-2.6 of the manuscript.
 
-> **Note:** Raw neuroimaging data is not bundled. You will need the harmonized
-> fMRIPrep derivatives for PsiConnect, the longitudinal Psilocybin cohort, and LSD,
-> plus the supported DMT ROI time-series inputs, and the questionnaire files listed under
-> [Environment Variables](#environment-variables).
+> **Note:** Raw neuroimaging data is not bundled. The inputs are the preprocessed
+> derivatives released by the original investigators: the psilocybin cohort
+> (OpenNeuro ds006072 v1.0.5, Siegel et al. 2024), the LSD cohort (OpenNeuro ds003059
+> v1.0.0, Carhart-Harris et al. 2016) and the DMT ROI time series
+> (github.com/timmer500/DMT_Imaging, Timmermann et al. 2023), plus the questionnaire
+> files listed under [Environment Variables](#environment-variables).
 
 ### Step 1 - Build the harmonized dataset manifest
-*Aligns participant runs across all four datasets (PsiConnect, Psilocybin, LSD, DMT)
+*Aligns participant runs across the three datasets (psilocybin, LSD, DMT)
 into a single manifest used by all downstream stages.*
 ```bash
 python make_dataset_manifest.py \
@@ -60,7 +62,7 @@ python make_dataset_manifest.py \
 
 ### Step 2 - Extract ROI time series
 *Extracts Gordon333 parcellated time series, applying FD > 0.3 mm scrubbing
-for PsiConnect and LSD by default.*
+by default.*
 ```bash
 python extract_gordon_timeseries.py \
   --manifest outputs/harmonized_psychedelics/harmonized_manifest.csv
@@ -73,7 +75,7 @@ compute_core_metrics
 compute_extended_metrics
 ```
 
-### Step 4 - Compute high-resolution complexity (PsiConnect and Psilocybin cohorts)
+### Step 4 - Compute high-resolution complexity (psilocybin cohort)
 *Required for the vertex-level NGSC results reported in Results 2.1.*
 ```bash
 python compute_optional_highres_complexity.py
@@ -116,8 +118,6 @@ python run_manuscript_results.py
 |---|---|---|
 | `GORDON_CIFTI_PATH` | If manifest has dense CIFTI rows | Path to `Gordon333.32k_fs_LR.dlabel.nii` |
 | `CHARM_MEANFD_CSV` | For exact afterglow reproduction | Session-level MeanFD (columns: `SessionID`, `MeanFD`) |
-| `PSICONNECT_ASC11_TSV` | Manuscript layer only | ASC11 questionnaire data |
-| `PSICONNECT_MEQ30_TSV` | Manuscript layer only | MEQ-30 questionnaire data |
 | `CHARM_MEQ_CSV` | Manuscript layer only | CHARM cohort MEQ data |
 
 ---

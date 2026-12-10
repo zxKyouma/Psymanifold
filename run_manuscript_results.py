@@ -59,7 +59,6 @@ def main() -> None:
         ("CHARM FC change", lambda: run_python("compute_charm_wholebrain_fc_change_meq.py")),
         ("Attractor concentration", lambda: run_python("analyze_attractor_concentration.py")),
         ("Missing MEQ panels", lambda: run_python("analyze_missing_meq_panels.py")),
-        ("PsiConnect ASC11", lambda: run_python("analyze_psiconnect_asc11.py")),
         ("Geometry behavior", lambda: run_python("analyze_geometry_behavior_focus.py")),
         ("Restricted behavior", lambda: run_python("analyze_restricted_brain_experience_panel.py")),
         ("DMT vs LSD comparison", lambda: run_python("build_dmt_vs_lsd_interaction_like.py")),
