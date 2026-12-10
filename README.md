@@ -138,6 +138,7 @@ python run_manuscript_results.py
 | `summarize_results.py` | Subject-condition means and summary tables |
 | `run_manuscript_results.py` | Optional: regenerates manuscript result tables 2.1-2.6 |
 | `analysis_config.py` | Shared Python defaults |
+| `nature_neuroscience_figures/` | Builds the main figures, source data and figure statistics, including the cross-cohort Fisher-z contrasts with Holm adjustment (Fig. 6) |
 
 **Bundled assets:**
 - `assets/gordon333MNI.nii.gz`
