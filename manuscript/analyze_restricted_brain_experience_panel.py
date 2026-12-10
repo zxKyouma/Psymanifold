@@ -126,36 +126,6 @@ def load_charm_panel():
     return panel
 
 
-def load_psiconnect_panel():
-    acute = pd.read_csv(output_path("attractor_concentration", "acute_delta_attractor_concentration.csv"))
-    acute = acute[acute["Dataset"] == "PsiConnect"].copy()
-
-    join = pd.read_csv(output_path("missing_meq_panels", "psiconnect_sharedstate_meq_join.csv"))
-    keep = [
-        "SubjectID",
-        "Delta_State1_Occupancy",
-        "Delta_State3_Occupancy",
-        "Delta_MeanFD",
-        "MEQ30_MEAN",
-        "MEQ30_MYSTICAL",
-        "MEQ30_TRANSCEND",
-    ]
-    join = join[keep].copy()
-
-    panel = acute.merge(join, on="SubjectID", how="inner", validate="one_to_one", suffixes=("", "_join"))
-    if "Delta_MeanFD_join" in panel.columns:
-        panel["Delta_MeanFD"] = panel["Delta_MeanFD_join"]
-        panel = panel.drop(columns=["Delta_MeanFD_join"])
-    panel = panel.rename(
-        columns={
-            "MEQ30_MEAN": "Outcome_Overall",
-            "MEQ30_MYSTICAL": "Outcome_Mystical",
-            "MEQ30_TRANSCEND": "Outcome_Transcendence",
-        }
-    )
-    return panel
-
-
 def common_predictors():
     return [
         "DeltaQED",
@@ -193,17 +163,6 @@ def top_summary(df):
     return df.sort_values(["Pearson_p", "p_predictor" if "p_predictor" in df.columns else "Pearson_p"])[keep]
 
 
-def sign_concordance(charm_res, psi_res):
-    merged = charm_res.merge(
-        psi_res,
-        on=["Predictor", "Outcome"],
-        suffixes=("_CHARM", "_PsiConnect"),
-        how="inner",
-    )
-    merged["SameSign"] = np.sign(merged["Pearson_r_CHARM"]) == np.sign(merged["Pearson_r_PsiConnect"])
-    return merged.sort_values(["SameSign", "Pearson_p_PsiConnect", "Pearson_p_CHARM"], ascending=[False, True, True])
-
-
 def main():
     predictors = common_predictors()
     outcomes = common_outcomes()
@@ -213,15 +172,6 @@ def main():
     charm_res = raw_and_adjusted(charm, predictors, outcomes, "Delta_MeanFD", "CHARM_restricted")
     charm_res.to_csv(OUTDIR / "charm_restricted_results.csv", index=False)
     top_summary(charm_res).to_csv(OUTDIR / "charm_restricted_top_results.csv", index=False)
-
-    psi = load_psiconnect_panel()
-    psi.to_csv(OUTDIR / "psiconnect_restricted_join.csv", index=False)
-    psi_res = raw_and_adjusted(psi, predictors, outcomes, "Delta_MeanFD", "PsiConnect_restricted")
-    psi_res.to_csv(OUTDIR / "psiconnect_restricted_results.csv", index=False)
-    top_summary(psi_res).to_csv(OUTDIR / "psiconnect_restricted_top_results.csv", index=False)
-
-    concord = sign_concordance(charm_res, psi_res)
-    concord.to_csv(OUTDIR / "charm_psiconnect_sign_concordance.csv", index=False)
 
 
 if __name__ == "__main__":

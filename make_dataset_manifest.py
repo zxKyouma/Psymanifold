@@ -26,7 +26,6 @@ REQUIRED_COLUMNS = [
 ]
 
 DATASET_RENAME_MAP = {
-    "PsiConnect_mean": "PsiConnect",
     "CHARM_Psilocybin": "Psilocybin",
     "Siegel_et_al_psilocybin": "Psilocybin",
     "DMT": "DMT",
@@ -104,7 +103,7 @@ def add_lsd_rows(lsd_root: Path) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a harmonized psychedelics manifest.")
-    parser.add_argument("--base-manifest", type=Path, required=True, help="CSV manifest containing PsiConnect/CHARM rows.")
+    parser.add_argument("--base-manifest", type=Path, required=True, help="CSV manifest containing CHARM rows.")
     parser.add_argument("--lsd-root", type=Path, default=None, help="Optional LSD derivative root to append.")
     parser.add_argument("--dmt-root", type=Path, default=None, help="Optional DMT .mat root to append.")
     parser.add_argument("--outdir", type=Path, default=DEFAULT_MANIFEST_DIR)

@@ -5,7 +5,7 @@ import pandas as pd
 from scipy.io import loadmat
 from scipy.stats import ttest_rel
 
-from manuscript_paths import configured_path, output_path, require_path
+from manuscript_paths import configured_path, output_path
 
 OUTDIR = output_path("wholebrain_fc_change")
 
@@ -60,75 +60,6 @@ def paired_stats(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
         "p_value": float(p_val),
         "cohens_dz": float(np.mean(diff) / np.std(diff, ddof=1)),
     }
-
-
-def psi_split_half_analysis(manifest: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    rows = []
-    for subject_id, sdf in manifest.groupby("subject_id"):
-        base = sdf[sdf["condition"] == "Baseline"]
-        drug = sdf[sdf["condition"] == "Psilocybin"]
-        if len(base) == 0 or len(drug) == 0:
-            continue
-
-        base_row = next(base.itertuples(index=False))
-        drug_row = next(drug.itertuples(index=False))
-        base_ts = loadmat(base_row.timeseries_path)["time_series"]
-        drug_ts = loadmat(drug_row.timeseries_path)["time_series"]
-
-        b_mid = base_ts.shape[0] // 2
-        d_mid = drug_ts.shape[0] // 2
-        b1, b2 = base_ts[:b_mid, :], base_ts[b_mid:, :]
-        d1, d2 = drug_ts[:d_mid, :], drug_ts[d_mid:, :]
-
-        b1v, b2v = fc_vector_from_ts(b1), fc_vector_from_ts(b2)
-        d1v, d2v = fc_vector_from_ts(d1), fc_vector_from_ts(d2)
-
-        baseline_repeat = rms_distance(b1v, b2v)
-        psychedelic_repeat = rms_distance(d1v, d2v)
-        psychedelic_vs_baseline = float(
-            np.mean(
-                [
-                    rms_distance(b1v, d1v),
-                    rms_distance(b1v, d2v),
-                    rms_distance(b2v, d1v),
-                    rms_distance(b2v, d2v),
-                ]
-            )
-        )
-
-        rows.append(
-            {
-                "dataset": "PsiConnect_mean",
-                "subject_id": subject_id,
-                "baseline_repeat": baseline_repeat,
-                "psychedelic_repeat": psychedelic_repeat,
-                "within_mean": float(np.mean([baseline_repeat, psychedelic_repeat])),
-                "psychedelic_vs_baseline": psychedelic_vs_baseline,
-                "baseline_mean_fd": float(base_row.mean_fd),
-                "psychedelic_mean_fd": float(drug_row.mean_fd),
-            }
-        )
-
-    detail = pd.DataFrame(rows)
-    tests = [
-        {
-            "dataset": "PsiConnect_mean",
-            "comparison": "psychedelic_vs_baseline_vs_baseline_repeat",
-            **paired_stats(
-                detail["psychedelic_vs_baseline"].to_numpy(dtype=float),
-                detail["baseline_repeat"].to_numpy(dtype=float),
-            ),
-        },
-        {
-            "dataset": "PsiConnect_mean",
-            "comparison": "psychedelic_vs_baseline_vs_within_mean",
-            **paired_stats(
-                detail["psychedelic_vs_baseline"].to_numpy(dtype=float),
-                detail["within_mean"].to_numpy(dtype=float),
-            ),
-        },
-    ]
-    return detail, pd.DataFrame(tests)
 
 
 def lsd_condition_analysis(manifest: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -205,35 +136,6 @@ def lsd_condition_analysis(manifest: pd.DataFrame) -> tuple[pd.DataFrame, pd.Dat
 def main() -> None:
     OUTDIR.mkdir(parents=True, exist_ok=True)
     manifest = pd.read_csv(manifest_path())
-
-    psi = manifest[manifest["dataset"] == "PsiConnect_mean"].copy()
-    psi_detail, psi_tests = psi_split_half_analysis(psi)
-    psi_detail.to_csv(OUTDIR / "psiconnect_splithalf_wholebrain_fc_change_detail.csv", index=False)
-    psi_tests.to_csv(OUTDIR / "psiconnect_splithalf_wholebrain_fc_change_tests.csv", index=False)
-    try:
-        meq = pd.read_csv(
-            require_path("PSICONNECT_MEQ30_TSV", "PsiConnect MEQ30 questionnaire TSV"),
-            sep="\t",
-        ).rename(columns={"participant_id": "subject_id"})
-        join = psi_detail.merge(
-            meq[
-                [
-                    "subject_id",
-                    "MEQ30_MEAN",
-                    "MEQ30_MYSTICAL",
-                    "MEQ30_POSITIVE",
-                    "MEQ30_TRANSCEND",
-                    "MEQ30_INEFFABILITY",
-                ]
-            ],
-            on="subject_id",
-            how="left",
-        )
-        join["wholebrain_fc_change"] = join["psychedelic_vs_baseline"]
-        join["delta_mean_fd"] = join["psychedelic_mean_fd"] - join["baseline_mean_fd"]
-        join.to_csv(OUTDIR / "psiconnect_wholebrain_fc_change_meq_join.csv", index=False)
-    except FileNotFoundError:
-        pass
 
     lsd = manifest[manifest["dataset"] == "LSD"].copy()
     lsd_detail, lsd_tests = lsd_condition_analysis(lsd)

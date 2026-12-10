@@ -25,8 +25,6 @@ for m = 1:numel(metrics)
     elseif metric == "NGSC_vtx"
         source_tbl = THI;
     end
-    ds = source_tbl(source_tbl.Dataset == "PsiConnect_mean" & ismember(source_tbl.Condition, ["Baseline","Psilocybin"]), :);
-    rows = [rows; fit_condition_lme(ds, metric, 'PsiConnect_mean', 'acute_psilo', 'Baseline', 'Psilocybin')]; %#ok<AGROW>
     ds = source_tbl(source_tbl.Dataset == "CHARM_Psilocybin" & ismember(source_tbl.Condition, ["Placebo","Psychedelic"]), :);
     rows = [rows; fit_condition_lme(ds, metric, 'CHARM_Psilocybin', 'acute_psilo', 'Placebo', 'Psychedelic')]; %#ok<AGROW>
     ds = source_tbl(source_tbl.Dataset == "CHARM_Psilocybin" & ismember(source_tbl.Condition, ["Baseline","After"]), :);

@@ -36,7 +36,6 @@ DEFAULT_FD_SCRUB_THRESHOLD = 0.3
 DEFAULT_MIN_RETAINED_FRAMES = 120
 
 DATASET_CONTRASTS = {
-    "PsiConnect": [("Baseline", "Psilocybin", "acute_psilo")],
     "Psilocybin": [("Placebo", "Psychedelic", "acute_psilo"), ("Baseline", "After", "afterglow")],
     "LSD": [("Placebo", "Psychedelic", "acute_lsd")],
     "DMT": [("Placebo", "Psychedelic", "acute_dmt")],
@@ -67,4 +66,4 @@ CHARM_SUB_MAP = {
     "sub-7": "PS24",
 }
 
-FD_SCRUB_DATASETS = {"PsiConnect", "LSD"}
+FD_SCRUB_DATASETS = {"LSD"}

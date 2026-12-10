@@ -5,7 +5,6 @@ from scipy import stats
 from canonical_results import (
     charm_cross_metric_deltas,
     charm_motion_deltas,
-    psiconnect_sharedstate_meq_join,
     state_subject_condition,
 )
 from manuscript_paths import output_path, repo_path, require_path
@@ -161,10 +160,6 @@ def load_charm_panel():
     return panel
 
 
-def load_psiconnect_panel():
-    return psiconnect_sharedstate_meq_join()
-
-
 def main():
     OUTROOT.mkdir(parents=True, exist_ok=True)
 
@@ -198,29 +193,7 @@ def main():
     charm_res = raw_and_adjusted(charm, charm_predictors, charm_outcomes, "Delta_MeanFD", "CHARM_current")
     charm_res.to_csv(OUTROOT / "charm_current_metric_meq_results.csv", index=False)
 
-    psi = load_psiconnect_panel()
-    psi.to_csv(OUTROOT / "psiconnect_sharedstate_meq_join.csv", index=False)
-    psi_predictors = [
-        "Delta_State1_Occupancy",
-        "Delta_State2_Occupancy",
-        "Delta_State3_Occupancy",
-        "Delta_State4_Occupancy",
-        "Delta_State5_Occupancy",
-        "Delta_State6_Occupancy",
-        "Delta_SwitchRate_group",
-        "DeltaDispersion",
-    ]
-    psi_outcomes = [
-        "MEQ30_MEAN",
-        "MEQ30_MYSTICAL",
-        "MEQ30_TRANSCEND",
-        "MEQ30_POSITIVE",
-        "MEQ30_INEFFABILITY",
-    ]
-    psi_res = raw_and_adjusted(psi, psi_predictors, psi_outcomes, "Delta_MeanFD", "PsiConnect_sharedstate")
-    psi_res.to_csv(OUTROOT / "psiconnect_sharedstate_meq_results.csv", index=False)
-
-    for name, df in [("charm", charm_res), ("psiconnect", psi_res)]:
+    for name, df in [("charm", charm_res)]:
         if df.empty:
             continue
         cols = ["Predictor", "Outcome", "N", "Pearson_r", "Pearson_p", "Pearson_q"]

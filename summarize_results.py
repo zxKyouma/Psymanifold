@@ -11,7 +11,6 @@ OPT = Path(os.environ.get('HARMONIZED_OPTIONAL_OUTDIR', ROOT / 'outputs' / 'harm
 OUT = Path(os.environ.get('HARMONIZED_SUMMARY_OUTDIR', ROOT / 'outputs' / 'harmonized_psychedelics_summary'))
 OUT.mkdir(parents=True, exist_ok=True)
 PAIR_DEFS = {
-    'PsiConnect_mean': [('Baseline', 'Psilocybin', 'acute_psilo')],
     'CHARM_Psilocybin': [('Placebo', 'Psychedelic', 'acute_psilo'), ('Baseline', 'After', 'afterglow')],
     'LSD': [('Placebo', 'Psychedelic', 'acute_lsd')],
     'DMT': [('Placebo', 'Psychedelic', 'acute_dmt')],

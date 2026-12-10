@@ -85,15 +85,6 @@ def compute_concentration_metrics(df: pd.DataFrame, centroids: np.ndarray) -> pd
     return pd.DataFrame(rows)
 
 
-def build_psiconnect_subject_condition() -> pd.DataFrame:
-    df = state_subject_condition("PsiConnect_mean")
-    out = df[["SubjectID", "Condition", *STATE_COLS]].copy()
-    out.insert(0, "DrugClass", "PsilocybinClass")
-    out.insert(0, "Dataset", "PsiConnect")
-    out = out.rename(columns={f"Occupancy_State{s}": f"State{s}_Occupancy" for s in range(1, LEIDA_K + 1)})
-    return out
-
-
 def build_shared_state_subject_condition(dataset: str, drug_class: str) -> pd.DataFrame:
     df = state_subject_condition(dataset)
     out = df[["SubjectID", "Condition", *STATE_COLS]].copy()
@@ -105,10 +96,6 @@ def build_shared_state_subject_condition(dataset: str, drug_class: str) -> pd.Da
 
 def build_subject_condition_panel() -> pd.DataFrame:
     datasets = []
-
-    psi_occ = build_psiconnect_subject_condition()
-    psi_centroids = state_centroids("PsiConnect_mean")
-    datasets.append(compute_concentration_metrics(psi_occ, psi_centroids))
 
     charm_occ = build_shared_state_subject_condition("CHARM_Psilocybin", "PsilocybinClass")
     charm_centroids = state_centroids("CHARM_Psilocybin")
@@ -122,7 +109,6 @@ def build_subject_condition_panel() -> pd.DataFrame:
 
     core = pd.concat(
         [
-            core_subject_condition("PsiConnect_mean").assign(Dataset="PsiConnect"),
             core_subject_condition("CHARM_Psilocybin").assign(Dataset="CHARM"),
             core_subject_condition("LSD").assign(Dataset="LSD"),
         ],
@@ -133,8 +119,6 @@ def build_subject_condition_panel() -> pd.DataFrame:
 
 
 def acute_condition_map(dataset: str) -> tuple[str, str]:
-    if dataset == "PsiConnect":
-        return "Baseline", "Psilocybin"
     if dataset == "CHARM":
         return "Placebo", "Psychedelic"
     if dataset == "LSD":
@@ -272,8 +256,6 @@ def coupling_tests(delta_df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     scopes = {
         "All": delta_df,
-        "PsilocybinClass": delta_df[delta_df["DrugClass"] == "PsilocybinClass"],
-        "PsiConnect": delta_df[delta_df["Dataset"] == "PsiConnect"],
         "CHARM": delta_df[delta_df["Dataset"] == "CHARM"],
         "LSD": delta_df[delta_df["Dataset"] == "LSD"],
     }
@@ -322,8 +304,6 @@ def main() -> None:
         summary_rows.append(
             {
                 "Metric": metric,
-                "PsiConnect_Delta": float(pair.loc[pair["Dataset"] == "PsiConnect", "Delta_B_minus_A"].iloc[0]),
-                "PsiConnect_P": float(pair.loc[pair["Dataset"] == "PsiConnect", "P"].iloc[0]),
                 "CHARM_Delta": float(pair.loc[pair["Dataset"] == "CHARM", "Delta_B_minus_A"].iloc[0]),
                 "CHARM_P": float(pair.loc[pair["Dataset"] == "CHARM", "P"].iloc[0]),
                 "LSD_Delta": float(pair.loc[pair["Dataset"] == "LSD", "Delta_B_minus_A"].iloc[0]),

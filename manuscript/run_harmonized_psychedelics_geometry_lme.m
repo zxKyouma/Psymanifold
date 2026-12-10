@@ -7,7 +7,6 @@ OUTDIR = fullfile(ROOT, 'outputs', 'harmonized_psychedelics_geometry_lme');
 if ~exist(OUTDIR, 'dir'), mkdir(OUTDIR); end
 
 datasets = {
-    'PsiConnect_mean', 'acute_psilo', 'Baseline', 'Psilocybin';
     'CHARM_Psilocybin', 'acute_psilo', 'Placebo', 'Psychedelic';
     'CHARM_Psilocybin', 'afterglow', 'Baseline', 'After';
     'LSD', 'acute_lsd', 'Placebo', 'Psychedelic';

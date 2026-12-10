@@ -42,8 +42,6 @@ def require_env(name: str, reason: str) -> None:
 
 
 def main() -> None:
-    require_env("PSICONNECT_MEQ30_TSV", "needed for PsiConnect manuscript questionnaire joins")
-    require_env("PSICONNECT_ASC11_TSV", "needed for PsiConnect ASC11 manuscript analyses")
     require_env("CHARM_MEQ_CSV", "needed for CHARM manuscript questionnaire joins")
     require_env("CHARM_MEANFD_CSV", "needed for exact CHARM afterglow reproduction")
     steps = [

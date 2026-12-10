@@ -10,11 +10,11 @@ import numpy as np
 import pandas as pd
 
 from analysis_config import DEFAULT_FD_SCRUB_THRESHOLD, DEFAULT_MANIFEST_DIR, DEFAULT_MIN_RETAINED_FRAMES, FD_SCRUB_DATASETS
-from extract_gordon_timeseries import RowInfo, infer_psiconnect_confounds, maybe_drop_initial_frames, scrub_time_series
+from extract_gordon_timeseries import RowInfo, scrub_time_series
 
 
 DEFAULT_OPTIONAL_OUTDIR = Path(__file__).resolve().parent / "outputs" / "harmonized_psychedelics_optional"
-SUPPORTED_DATASETS = {"PsiConnect", "Psilocybin"}
+SUPPORTED_DATASETS = {"Psilocybin"}
 
 
 def load_highres_matrix(row: RowInfo) -> np.ndarray:
@@ -22,7 +22,7 @@ def load_highres_matrix(row: RowInfo) -> np.ndarray:
     if row.input_type == "scrubbed_dense_cifti":
         cimg = nib.load(str(p))
         data = np.asarray(cimg.get_fdata(), dtype=np.float32)
-        return maybe_drop_initial_frames(data.T, row)
+        return data.T
     if row.input_type in {"fmriprep_desc_preproc_bold", "tedana_glm_bold"}:
         img = nib.load(str(p))
         data = np.asarray(img.dataobj, dtype=np.float32)
@@ -35,7 +35,7 @@ def load_highres_matrix(row: RowInfo) -> np.ndarray:
         keep = finite_mask & var_mask
         if not np.any(keep):
             raise ValueError(f"No valid nonzero-variance high-resolution features in {p}")
-        return maybe_drop_initial_frames(flat[keep].T, row)
+        return flat[keep].T
     raise ValueError(f"Unsupported input_type for high-resolution complexity: {row.input_type}")
 
 
@@ -83,9 +83,8 @@ def main() -> None:
             scrubbed_frames = 0
             retained_frames = ts.shape[0]
             mean_fd_out = pd.to_numeric(pd.Series([row.mean_fd]), errors="coerce").iloc[0]
-            psi_fd_row = np.nan
             if args.scrub_fd_threshold is not None and row.dataset in FD_SCRUB_DATASETS:
-                ts, scrubbed_frames, _, mean_fd_post, psi_fd_row = scrub_time_series(ts, row, args.scrub_fd_threshold)
+                ts, scrubbed_frames, _, mean_fd_post = scrub_time_series(ts, row, args.scrub_fd_threshold)
                 retained_frames = ts.shape[0]
                 mean_fd_out = mean_fd_post
                 if retained_frames < args.min_retained_frames:
@@ -101,7 +100,6 @@ def main() -> None:
                         "NHighResFeatures": np.nan,
                         "NumFrames": retained_frames,
                         "ScrubbedFrames": scrubbed_frames,
-                        "PsiFDRegressorRow": psi_fd_row,
                         "Status": "excluded_too_short_after_scrub",
                     })
                     print(f"{row.dataset} {row.subject_id} {row.session}: excluded_too_short_after_scrub ({retained_frames} frames)", flush=True)
@@ -119,7 +117,6 @@ def main() -> None:
                 "NHighResFeatures": ts.shape[1],
                 "NumFrames": retained_frames,
                 "ScrubbedFrames": scrubbed_frames,
-                "PsiFDRegressorRow": psi_fd_row,
                 "Status": "ok",
             })
             print(f"{row.dataset} {row.subject_id} {row.session}: ok ({ts.shape[0]} x {ts.shape[1]})", flush=True)
@@ -136,7 +133,6 @@ def main() -> None:
                 "NHighResFeatures": np.nan,
                 "NumFrames": np.nan,
                 "ScrubbedFrames": np.nan,
-                "PsiFDRegressorRow": np.nan,
                 "Status": f"error: {exc}",
             })
             print(f"{row.dataset} {row.subject_id} {row.session}: failed ({exc})", flush=True)

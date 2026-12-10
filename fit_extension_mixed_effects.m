@@ -11,7 +11,6 @@ if isempty(OUTDIR), OUTDIR = fullfile(ROOT, 'outputs', 'harmonized_psychedelics_
 if ~exist(OUTDIR, 'dir'), mkdir(OUTDIR); end
 
 datasets = {
-    'PsiConnect', 'acute_psilo', 'Baseline', 'Psilocybin';
     'Psilocybin', 'acute_psilo', 'Placebo', 'Psychedelic';
     'Psilocybin', 'afterglow', 'Baseline', 'After';
     'LSD', 'acute_lsd', 'Placebo', 'Psychedelic';

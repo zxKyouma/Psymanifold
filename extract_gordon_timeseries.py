@@ -40,9 +40,6 @@ class RowInfo:
     notes: str
 
 
-PSICONNECT_INITIAL_FRAME_DROP = 5
-
-
 def sanitize_token(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", value.strip())
 
@@ -97,16 +94,6 @@ def extract_volume_mean_timeseries(bold_path: Path, atlas_path: Path, cache_dir:
             raise ValueError(f"ROI {label} empty after resampling for {bold_path}")
         time_series[:, idx] = flat_bold[roi_mask].mean(axis=0, dtype=np.float32)
     return time_series
-
-
-def maybe_drop_initial_frames(ts: np.ndarray, row: RowInfo) -> np.ndarray:
-    if row.dataset == "PsiConnect" and row.input_type == "tedana_glm_bold":
-        if ts.shape[0] <= PSICONNECT_INITIAL_FRAME_DROP:
-            raise ValueError(
-                f"PsiConnect run too short after initial frame drop: {ts.shape[0]} frames"
-            )
-        return ts[PSICONNECT_INITIAL_FRAME_DROP:, :]
-    return ts
 
 
 def extract_cifti_mean_timeseries(cifti_path: Path, dlabel_path: Path) -> np.ndarray:
@@ -170,46 +157,6 @@ def save_timeseries_mat(out_path: Path, time_series: np.ndarray, row: RowInfo, a
     savemat(out_path, payload, do_compression=True)
 
 
-def infer_psiconnect_confounds(input_path: str) -> Path:
-    return Path(input_path).parent / "confounds.mat"
-
-
-def _match_length_fd(row: np.ndarray, n_out: int) -> np.ndarray | None:
-    fd = np.asarray(row, dtype=float).reshape(-1)
-    if len(fd) == n_out + 5:
-        fd = fd[5:]
-    if len(fd) != n_out:
-        return None
-    return fd
-
-
-def load_psi_fd(confounds_path: Path, n_out: int, mean_fd_hint: float | None = None) -> tuple[np.ndarray, int]:
-    with h5py.File(confounds_path, "r") as f:
-        R = np.array(f["R"], dtype=float)
-
-    candidates: list[tuple[int, np.ndarray, float]] = []
-    for idx in range(R.shape[0]):
-        fd = _match_length_fd(R[idx], n_out)
-        if fd is None:
-            continue
-        if not np.isfinite(fd).any():
-            continue
-        # Plausible FD rows should be nonnegative and remain in a modest range.
-        if np.nanmin(fd) < 0 or np.nanpercentile(fd, 99) > 10:
-            continue
-        mean_fd = float(np.nanmean(fd))
-        candidates.append((idx, fd, mean_fd))
-
-    if not candidates:
-        raise ValueError(f"No plausible PsiConnect FD regressor found in {confounds_path}")
-
-    if mean_fd_hint is not None and np.isfinite(mean_fd_hint):
-        chosen = min(candidates, key=lambda item: abs(item[2] - float(mean_fd_hint)))
-    else:
-        chosen = min(candidates, key=lambda item: item[2])
-    return chosen[1], int(chosen[0])
-
-
 def load_lsd_fd(confounds_path: Path, n_out: int) -> np.ndarray:
     df = pd.read_csv(confounds_path, sep="\t")
     fd = pd.to_numeric(df["framewise_displacement"], errors="coerce").to_numpy(dtype=float)
@@ -218,34 +165,27 @@ def load_lsd_fd(confounds_path: Path, n_out: int) -> np.ndarray:
     return fd
 
 
-def scrub_time_series(ts: np.ndarray, row: RowInfo, fd_threshold: float) -> tuple[np.ndarray, int, float, float, int | None]:
-    confounds_path = Path(row.confounds_path) if row.confounds_path else infer_psiconnect_confounds(row.input_path)
-    mean_fd_pre = np.nan
-    fd_row_index: int | None = None
-    if row.dataset == "PsiConnect":
-        mean_fd_hint = pd.to_numeric(pd.Series([row.mean_fd]), errors="coerce").iloc[0]
-        fd, fd_row_index = load_psi_fd(confounds_path, ts.shape[0], mean_fd_hint=mean_fd_hint)
-    elif row.dataset == "LSD":
-        fd = load_lsd_fd(confounds_path, ts.shape[0])
+def scrub_time_series(ts: np.ndarray, row: RowInfo, fd_threshold: float) -> tuple[np.ndarray, int, float, float]:
+    if row.dataset == "LSD":
+        if not row.confounds_path:
+            raise FileNotFoundError(f"No confounds file listed for {row.input_path}")
+        fd = load_lsd_fd(Path(row.confounds_path), ts.shape[0])
     else:
-        return ts, 0, np.nan, np.nan, None
+        return ts, 0, np.nan, np.nan
     mean_fd_pre = float(np.nanmean(fd)) if np.isfinite(fd).any() else np.nan
     keep = np.isfinite(fd) & (fd <= fd_threshold)
     ts_scrubbed = ts[keep, :]
     mean_fd_post = float(np.nanmean(fd[keep])) if np.any(keep) else np.nan
-    return ts_scrubbed, int(np.sum(~keep)), mean_fd_pre, mean_fd_post, fd_row_index
+    return ts_scrubbed, int(np.sum(~keep)), mean_fd_pre, mean_fd_post
 
 
 def build_raw_timeseries(row: RowInfo, gordon_vol: Path, gordon_cifti: Path, cache_dir: Path) -> np.ndarray:
     if row.input_type == "scrubbed_dense_cifti":
-        ts = extract_cifti_mean_timeseries(Path(row.input_path), gordon_cifti)
-        return maybe_drop_initial_frames(ts, row)
+        return extract_cifti_mean_timeseries(Path(row.input_path), gordon_cifti)
     if row.input_type in {"fmriprep_desc_preproc_bold", "tedana_glm_bold"}:
-        ts = extract_volume_mean_timeseries(Path(row.input_path), gordon_vol, cache_dir)
-        return maybe_drop_initial_frames(ts, row)
+        return extract_volume_mean_timeseries(Path(row.input_path), gordon_vol, cache_dir)
     if row.input_type == "precomputed_roi_timeseries_mat":
-        ts = extract_precomputed_roi_timeseries(Path(row.input_path))
-        return maybe_drop_initial_frames(ts, row)
+        return extract_precomputed_roi_timeseries(Path(row.input_path))
     raise ValueError(f"Unsupported input_type={row.input_type}")
 
 
@@ -256,7 +196,6 @@ def process_row(row: RowInfo, out_root: Path, gordon_vol: Path, gordon_cifti: Pa
     mean_fd_out = row.mean_fd
     retained_frames = np.nan
     scrubbed_frames = 0
-    fd_row_index = np.nan
 
     if reuse_existing and row.existing_timeseries_path and (fd_threshold is None or row.dataset not in FD_SCRUB_DATASETS):
         out_path = Path(row.existing_timeseries_path)
@@ -270,18 +209,14 @@ def process_row(row: RowInfo, out_root: Path, gordon_vol: Path, gordon_cifti: Pa
         time_series = build_raw_timeseries(row, gordon_vol, gordon_cifti, cache_dir)
         extra = {}
         if fd_threshold is not None and row.dataset in FD_SCRUB_DATASETS:
-            time_series, n_scrub, mean_fd_pre, mean_fd_post, psi_fd_row = scrub_time_series(time_series, row, fd_threshold)
+            time_series, n_scrub, mean_fd_pre, mean_fd_post = scrub_time_series(time_series, row, fd_threshold)
             retained_frames = int(time_series.shape[0])
             scrubbed_frames = int(n_scrub)
             mean_fd_out = mean_fd_post
-            if psi_fd_row is not None:
-                fd_row_index = int(psi_fd_row)
             extra["fd_scrub_threshold_mm"] = float(fd_threshold)
             extra["fd_scrubbed_frames"] = int(n_scrub)
             extra["mean_fd_pre_scrub"] = float(mean_fd_pre) if np.isfinite(mean_fd_pre) else np.nan
             extra["mean_fd_post_scrub"] = float(mean_fd_post) if np.isfinite(mean_fd_post) else np.nan
-            if psi_fd_row is not None:
-                extra["psi_fd_regressor_row"] = int(psi_fd_row)
             if retained_frames < min_retained_frames:
                 status = "excluded_too_short_after_scrub"
                 out_path = None
@@ -305,7 +240,6 @@ def process_row(row: RowInfo, out_root: Path, gordon_vol: Path, gordon_cifti: Pa
         "mean_fd": mean_fd_out,
         "retained_frames": retained_frames,
         "scrubbed_frames": scrubbed_frames,
-        "psi_fd_regressor_row": fd_row_index,
         "notes": row.notes,
     }
 

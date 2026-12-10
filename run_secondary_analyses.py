@@ -16,7 +16,6 @@ SUMM = Path(os.environ.get("HARMONIZED_SUMMARY_OUTDIR", ROOT / "outputs" / "harm
 EXT = Path(os.environ.get("HARMONIZED_EXT_OUTDIR", ROOT / "outputs" / "harmonized_psychedelics_extended_metrics"))
 
 CONTRASTS = {
-    "PsiConnect_mean": ("Baseline", "Psilocybin"),
     "CHARM_Psilocybin": ("Placebo", "Psychedelic"),
     "LSD": ("Placebo", "Psychedelic"),
     "DMT": ("Placebo", "Psychedelic"),

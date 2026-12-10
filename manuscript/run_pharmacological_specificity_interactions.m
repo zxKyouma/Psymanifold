@@ -2,7 +2,6 @@ function run_pharmacological_specificity_interactions()
 % Direct cross-dataset interaction tests for macro-scale acute psychedelic metrics.
 %
 % Fits harmonized acute models on:
-%   PsiConnect_mean: Baseline vs Psilocybin
 %   CHARM_Psilocybin: Placebo vs Psychedelic
 %   LSD: Placebo vs Psychedelic
 %
@@ -12,9 +11,7 @@ function run_pharmacological_specificity_interactions()
 % Pairwise follow-up models:
 %   Metric ~ Dataset * ConditionH + MeanFDc + (1|SubjectKey)
 %   for:
-%     1) LSD vs PsiConnect_mean
-%     2) LSD vs CHARM_Psilocybin
-%     3) PsiConnect_mean vs CHARM_Psilocybin
+%     1) LSD vs CHARM_Psilocybin
 
 ROOT = fileparts(fileparts(mfilename('fullpath')));
 infile = fullfile(ROOT, 'outputs', 'harmonized_psychedelics_core_metrics', 'harmonized_results_summary.csv');
@@ -42,7 +39,7 @@ for m = 1:numel(metrics)
     metric = metrics{m};
     D = T(:, {'Dataset','SubjectID','SubjectKey','ConditionH','MeanFD', metric});
     D = rmmissing(D, 'DataVariables', {metric, 'Dataset', 'ConditionH', 'SubjectKey'});
-    D.Dataset = categorical(string(D.Dataset), ["LSD","PsiConnect_mean","CHARM_Psilocybin"]);
+    D.Dataset = categorical(string(D.Dataset), ["LSD","CHARM_Psilocybin"]);
     D.ConditionH = categorical(string(D.ConditionH), ["Control","Acute"]);
     D.MeanFDc = D.MeanFD - mean(D.MeanFD, 'omitnan');
 
@@ -51,10 +48,10 @@ for m = 1:numel(metrics)
     means.Metric = repmat(string(metric), height(means), 1);
     all_means = [all_means; means(:, {'Metric','Dataset','ConditionH','GroupCount','MeanMetric'})]; %#ok<AGROW>
 
-    % Drug-class omnibus interaction: pooled psilocybin datasets vs LSD.
+    % Drug-class omnibus interaction: psilocybin (CHARM) vs LSD.
     G = D;
     G.DrugClass = strings(height(G), 1);
-    G.DrugClass(ismember(string(G.Dataset), ["PsiConnect_mean","CHARM_Psilocybin"])) = "Psilocybin";
+    G.DrugClass(string(G.Dataset) == "CHARM_Psilocybin") = "Psilocybin";
     G.DrugClass(string(G.Dataset) == "LSD") = "LSD";
     G.DrugClass = categorical(string(G.DrugClass), ["LSD","Psilocybin"]);
     formula_drug = sprintf('%s ~ DrugClass * ConditionH + MeanFDc + (1|SubjectKey)', metric);
@@ -71,7 +68,6 @@ for m = 1:numel(metrics)
 
     % Pairwise interaction follow-ups.
     pair_defs = {
-        "LSD_vs_PsiConnect", ["LSD","PsiConnect_mean"];
         "LSD_vs_CHARM",      ["LSD","CHARM_Psilocybin"];
         };
 
@@ -121,16 +117,13 @@ end
 
 function T = subset_acute_rows(T)
 keep = ...
-    (T.Dataset == "PsiConnect_mean" & ismember(T.Condition, ["Baseline","Psilocybin"])) | ...
     (T.Dataset == "CHARM_Psilocybin" & ismember(T.Condition, ["Placebo","Psychedelic"])) | ...
     (T.Dataset == "LSD" & ismember(T.Condition, ["Placebo","Psychedelic"]));
 T = T(keep, :);
 T.ConditionH = strings(height(T), 1);
 is_control = ...
-    (T.Dataset == "PsiConnect_mean" & T.Condition == "Baseline") | ...
     ((T.Dataset == "CHARM_Psilocybin" | T.Dataset == "LSD") & T.Condition == "Placebo");
 is_acute = ...
-    (T.Dataset == "PsiConnect_mean" & T.Condition == "Psilocybin") | ...
     ((T.Dataset == "CHARM_Psilocybin" | T.Dataset == "LSD") & T.Condition == "Psychedelic");
 T.ConditionH(is_control) = "Control";
 T.ConditionH(is_acute) = "Acute";

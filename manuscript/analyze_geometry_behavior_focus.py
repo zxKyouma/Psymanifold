@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr, t as t_dist
 
-from canonical_results import charm_motion_deltas, psiconnect_core_meq_join
+from canonical_results import charm_motion_deltas
 from manuscript_paths import output_path, repo_path, require_path
 
 OUT = output_path("geometry_behavior_focus")
@@ -152,27 +152,6 @@ def run_panel(label: str, merged: pd.DataFrame, outcomes: list[str], motion_col:
     return out.sort_values(["Pearson_p", "p_motion_adj", "Outcome", "Predictor"]).reset_index(drop=True)
 
 
-def load_psiconnect():
-    networks = ["default", "somatomotorHand", "dorsalAttention", "cinguloopercular", "visual"]
-    pairs = ["cinguloparietal-retrosplenialTemporal", "retrosplenialTemporal-salience"]
-    geom = compute_network_deltas("PsiConnect_mean", "Baseline", "Psilocybin", networks)
-    pair = compute_pair_deltas("PsiConnect_mean", "Baseline", "Psilocybin", pairs)
-    base = psiconnect_core_meq_join()[["SubjectID", "Delta_MeanFD"]]
-    meq = pd.read_csv(
-        require_path("PSICONNECT_MEQ30_TSV", "PsiConnect MEQ30 questionnaire TSV"),
-        sep="\t",
-    ).rename(columns={"participant_id": "SubjectID"})
-    asc = pd.read_csv(
-        require_path("PSICONNECT_ASC11_TSV", "PsiConnect ASC11 questionnaire TSV"),
-        sep="\t",
-    ).rename(columns={"participant_id": "SubjectID"})
-    merged = geom.merge(pair, on="SubjectID", how="outer").merge(base, on="SubjectID", how="left")
-    meq_merged = merged.merge(meq[["SubjectID", "MEQ30_MEAN", "MEQ30_MYSTICAL", "MEQ30_TRANSCEND"]], on="SubjectID", how="left")
-    asc_cols = [c for c in asc.columns if c.startswith("ASC11_")]
-    asc_merged = merged.merge(asc[["SubjectID"] + asc_cols], on="SubjectID", how="left")
-    return meq_merged, asc_merged
-
-
 def load_charm():
     networks = ["frontoparietal"]
     pairs = [
@@ -215,21 +194,12 @@ def load_charm():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
 
-    psi_meq, psi_asc = load_psiconnect()
-    psi_meq.to_csv(OUT / "psiconnect_geometry_meq_join.csv", index=False)
-    psi_asc.to_csv(OUT / "psiconnect_geometry_asc11_join.csv", index=False)
-    psi_meq_res = run_panel("PsiConnect_MEQ", psi_meq, ["MEQ30_MEAN", "MEQ30_MYSTICAL", "MEQ30_TRANSCEND"], "Delta_MeanFD")
-    psi_asc_outcomes = [c for c in psi_asc.columns if c.startswith("ASC11_")]
-    psi_asc_res = run_panel("PsiConnect_ASC11", psi_asc, psi_asc_outcomes, "Delta_MeanFD")
-    psi_meq_res.to_csv(OUT / "psiconnect_geometry_meq_results.csv", index=False)
-    psi_asc_res.to_csv(OUT / "psiconnect_geometry_asc11_results.csv", index=False)
-
     charm = load_charm()
     charm.to_csv(OUT / "charm_geometry_meq_join.csv", index=False)
     charm_res = run_panel("CHARM_MEQ", charm, ["Delta_Mystical", "Delta_Transcendence", "Delta_MEQ_mean4"], "Delta_MeanFD")
     charm_res.to_csv(OUT / "charm_geometry_meq_results.csv", index=False)
 
-    for name, df in [("psiconnect_geometry_meq", psi_meq_res), ("psiconnect_geometry_asc11", psi_asc_res), ("charm_geometry_meq", charm_res)]:
+    for name, df in [("charm_geometry_meq", charm_res)]:
         if not df.empty:
             df.nsmallest(20, "Pearson_p").to_csv(OUT / f"{name}_top20.csv", index=False)
 
